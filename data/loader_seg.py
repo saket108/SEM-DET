@@ -402,6 +402,7 @@ class SegmentationDataset(Dataset):
         # Build index
         self.records: list[dict[str, object]] = []
         self.sample_class_pixel_counts: list[Counter] = []
+        self.missing_mask_count = 0
 
         for image_path in _list_image_files(images_dir):
             image_id = os.path.relpath(image_path, images_dir)
@@ -422,9 +423,24 @@ class SegmentationDataset(Dataset):
                 for cls_id in np.unique(mask_arr):
                     if int(cls_id) != ignore_index:
                         pixel_counts[int(cls_id)] += int((mask_arr == cls_id).sum())
+            else:
+                self.missing_mask_count += 1
             self.sample_class_pixel_counts.append(pixel_counts)
 
         print(f"Loaded {len(self.records)} images from {images_dir}")
+        if self.records and self.missing_mask_count == len(self.records):
+            raise FileNotFoundError(
+                f"No mask files were found in '{masks_dir}' for any of the "
+                f"{len(self.records)} images from '{images_dir}'. "
+                "Check whether your annotation folder is named 'masks' or "
+                "'labels', and whether the mask filenames match the image stems."
+            )
+        if 0 < self.missing_mask_count < len(self.records):
+            print(
+                f"  Warning: {self.missing_mask_count}/{len(self.records)} mask files "
+                f"are missing under {masks_dir}. Missing masks will be filled "
+                "with background/ignore."
+            )
         self._print_class_stats()
 
     def _class_name(self, cls_id: int) -> str:

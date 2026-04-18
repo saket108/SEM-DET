@@ -350,7 +350,7 @@ def save_seg_artifacts(
         IMAGENET_MEAN_T = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
         IMAGENET_STD_T  = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
         n_cls = max(len(class_names), 1)
-        palette = plt.cm.get_cmap("tab20", n_cls)
+        palette = matplotlib.colormaps.get_cmap("tab20").resampled(n_cls)
         cmap = ListedColormap(palette(np.arange(n_cls)))
         norm = BoundaryNorm(np.arange(-0.5, n_cls + 0.5, 1.0), cmap.N)
 

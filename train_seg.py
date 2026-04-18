@@ -594,7 +594,7 @@ def save_seg_preview(loader, class_names, path: str, max_images: int = 4) -> Non
         IMAGENET_MEAN_T = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
         IMAGENET_STD_T  = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
         n_cls = max(len(class_names), 1)
-        palette = plt.cm.get_cmap("tab20", n_cls)
+        palette = matplotlib.colormaps.get_cmap("tab20").resampled(n_cls)
         cmap = ListedColormap(palette(np.arange(n_cls)))
         norm = BoundaryNorm(np.arange(-0.5, n_cls + 0.5, 1.0), cmap.N)
 
@@ -605,8 +605,6 @@ def save_seg_preview(loader, class_names, path: str, max_images: int = 4) -> Non
         fig, axes = plt.subplots(n, 2, figsize=(8, 4 * n))
         if n == 1:
             axes = [axes]
-
-        palette = plt.cm.get_cmap("tab20", max(len(class_names), 20))
         for i in range(n):
             img = (images[i].cpu() * IMAGENET_STD_T + IMAGENET_MEAN_T).clamp(0, 1)
             axes[i][0].imshow(img.permute(1, 2, 0).numpy())

@@ -74,6 +74,13 @@ def resolve_path(path_value: str | None, base_dir: str | None = None) -> str | N
     return os.path.join(base_dir, path_value)
 
 
+def _pick_existing_path(candidates: list[str]) -> str | None:
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    return None
+
+
 def infer_label_dir(images_dir: str | None) -> str | None:
     if images_dir is None:
         return None
@@ -87,12 +94,22 @@ def infer_label_dir(images_dir: str | None) -> str | None:
         index = -1
 
     if index >= 0:
-        parts[index] = "labels"
-        return drive + os.sep + os.path.join(*parts)
+        candidates = []
+        for folder_name in ("masks", "labels"):
+            candidate_parts = list(parts)
+            candidate_parts[index] = folder_name
+            candidates.append(drive + os.sep + os.path.join(*candidate_parts))
+        existing = _pick_existing_path(candidates)
+        return existing or candidates[0]
 
     parent = os.path.dirname(norm_path)
     split_name = os.path.basename(norm_path)
-    return os.path.join(parent, "labels", split_name)
+    candidates = [
+        os.path.join(parent, "masks", split_name),
+        os.path.join(parent, "labels", split_name),
+    ]
+    existing = _pick_existing_path(candidates)
+    return existing or candidates[0]
 
 
 def resolve_detection_paths(
@@ -123,11 +140,19 @@ def resolve_detection_paths(
             "Pass --dataset_root or --data_config."
         )
 
-    split_labels = coalesce(labels_dir, config.get(f"{split}_labels"))
+    split_labels = coalesce(
+        labels_dir,
+        config.get(f"{split}_masks"),
+        config.get(f"{split}_labels"),
+    )
     if split_labels is not None:
         resolved_labels = resolve_path(split_labels, resolved_root or config_root)
     elif resolved_root is not None:
-        resolved_labels = os.path.join(resolved_root, "labels", split)
+        candidates = [
+            os.path.join(resolved_root, "masks", split),
+            os.path.join(resolved_root, "labels", split),
+        ]
+        resolved_labels = _pick_existing_path(candidates) or candidates[0]
     else:
         resolved_labels = infer_label_dir(resolved_images)
 
