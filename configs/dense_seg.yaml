@@ -1,0 +1,71 @@
+# DenseSeg training template
+#
+# Dataset paths are intentionally not hard-coded here because they are
+# environment-specific. Supply one of:
+#   1. --data_config <dataset-yaml>
+#   2. --dataset_root <root with images/{train,val} and labels/{train,val}>
+#   3. --train_images / --val_images and matching mask dirs
+
+model:
+  variant: small
+  backbone_dims: [16, 32, 64, 128]
+  backbone_depths: [2, 2, 4, 2]
+  head_type: ber_pfdr
+  head_hidden_channels: null
+  head_top_k_percent: 0.1
+  use_pfdr: true
+
+data:
+  num_classes: 6
+  class_names:
+    - class_0
+    - class_1
+    - class_2
+    - class_3
+    - class_4
+    - class_5
+  ignore_index: -1
+
+train:
+  epochs: 100
+  patience: null
+  batch: 8
+  accumulation_steps: 1
+  lr: 0.001
+  weight_decay: 0.0001
+  warmup_epochs: 5
+  min_lr_ratio: 0.05
+  imgsz: 512
+  workers: 4
+  save_dir: runs/seg
+  eval_every_epochs: 5
+  train_max_batches: null
+  eval_max_batches: null
+  log_every_batches: 50
+  checkpoint_metric: miou
+  mixed_precision: true
+  compile: false
+  balanced_sampler: true
+
+augmentation:
+  fliplr: 0.5
+  flipud: 0.0
+  rotate_deg: 10.0
+  close_after_epochs: 0
+  hsv_h: 0.01
+  hsv_s: 0.3
+  hsv_v: 0.15
+  cutout_prob: 0.1
+
+loss:
+  ce_weight: 1.0
+  dice_weight: 1.0
+  boundary_weight: 0.5
+  coarse_weight: 0.4
+  label_smoothing: 0.0
+  log_dice: false
+
+ema:
+  enabled: true
+  eval_use_ema: true
+  decay: 0.9998
